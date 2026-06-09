@@ -1,0 +1,160 @@
+zero_shot_forecast_DYG_transfer_forecast_KIBR_Gpt2_DYG_sl48_ll0_tl12_lr0.001_bt256_wd0_hd256_hl3_cosTrue_mixFalse_Exp_0  
+mse:491.3693, mae:3.3121
+mape:12.1709, smape:0.9424
+Total Parameters: 124764812
+FLOPs: 729808896.0
+Total Training Time: 53.0885s
+
+
+zero_shot_forecast_DYG_transfer_forecast_KIBR_Gpt2_DYG_sl48_ll0_tl24_lr0.001_bt256_wd0_hd256_hl3_cosTrue_mixFalse_Exp_0  
+mse:0.3962, mae:0.4502
+mape:7.0211, smape:0.8472
+Total Parameters: 124792472
+FLOPs: 572522496.0
+Total Training Time: 154.9970s
+
+
+zero_shot_forecast_DYG_transfer_forecast_AutoTimes_Gpt2_DYG_sl48_ll0_tl12_lr0.001_bt256_wd0_hd128_hl3_cosTrue_mixFalse_Exp_0  
+mse:334.6843, mae:2.6113
+mape:9.4185, smape:0.9834
+Total Parameters: 124673548
+FLOPs: 1266679808.0
+Total Training Time: 57.1613s
+
+
+zero_shot_forecast_DYG_transfer_forecast_AutoTimes_Gpt2_DYG_sl48_ll0_tl24_lr0.001_bt256_wd0_hd128_hl3_cosTrue_mixFalse_Exp_0  
+mse:0.4382, mae:0.4816
+mape:9.9382, smape:0.9020
+Total Parameters: 124676632
+FLOPs: 639631360.0
+Total Training Time: 49.1061s
+
+
+zero_shot_forecast_DYG_transfer_forecast_TimesNet_DYG_sl48_ll0_tl12_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:1442.6583, mae:5.6188
+mape:21.5710, smape:1.2959
+Total Parameters: 296512
+FLOPs: 13512278016.0
+Total Training Time: 51.5669s
+
+
+zero_shot_forecast_DYG_transfer_forecast_TimesNet_DYG_sl48_ll0_tl24_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:1.0835, mae:0.8358
+mape:13.3339, smape:1.4885
+Total Parameters: 297100
+FLOPs: 16739074048.0
+Total Training Time: 34.9625s
+
+
+zero_shot_forecast_DYG_transfer_forecast_PatchTST_DYG_sl48_ll0_tl12_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:204.8910, mae:2.1734
+mape:9.1942, smape:0.8768
+Total Parameters: 2653196
+FLOPs: 16181624832.0
+Total Training Time: 57.8780s
+
+
+zero_shot_forecast_DYG_transfer_forecast_PatchTST_DYG_sl48_ll0_tl24_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:0.5014, mae:0.5348
+mape:13.3422, smape:1.0603
+Total Parameters: 2671640
+FLOPs: 16200499200.0
+Total Training Time: 46.1530s
+
+
+zero_shot_forecast_DYG_transfer_forecast_TiDE_DYG_sl48_ll0_tl12_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:792.8271, mae:4.1759
+mape:15.2659, smape:1.3140
+Total Parameters: 9378
+FLOPs: 14606336.0
+Total Training Time: 28.5984s
+
+
+zero_shot_forecast_DYG_transfer_forecast_TiDE_DYG_sl48_ll0_tl24_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:0.9540, mae:0.7937
+mape:14.1344, smape:1.4469
+Total Parameters: 12462
+FLOPs: 19841024.0
+Total Training Time: 31.8195s
+
+
+zero_shot_forecast_DYG_transfer_forecast_12_KIBR_Gpt2_DYG_sl48_ll0_tl12_lr0.001_bt256_wd0_hd256_hl3_cosTrue_mixFalse_Exp_0  
+mse:41449.0312, mae:37.4063
+mape:257.1030, smape:1.1421
+Total Parameters: 124764812
+FLOPs: 729808896.0
+Total Training Time: 46.5033s
+
+
+zero_shot_forecast_DYG_transfer_forecast_24_KIBR_Gpt2_DYG_sl48_ll0_tl24_lr0.001_bt256_wd0_hd256_hl3_cosTrue_mixFalse_Exp_0  
+mse:39177.2930, mae:35.0159
+mape:592.6954, smape:1.2034
+Total Parameters: 124792472
+FLOPs: 572522496.0
+Total Training Time: 188.2281s
+
+
+zero_shot_forecast_DYG_transfer_forecast_12_AutoTimes_Gpt2_DYG_sl48_ll0_tl12_lr0.001_bt256_wd0_hd128_hl3_cosTrue_mixFalse_Exp_0  
+mse:29497.6328, mae:27.3140
+mape:127.9968, smape:1.1065
+Total Parameters: 124673548
+FLOPs: 1266679808.0
+Total Training Time: 95.8287s
+
+
+zero_shot_forecast_DYG_transfer_forecast_24_AutoTimes_Gpt2_DYG_sl48_ll0_tl24_lr0.001_bt256_wd0_hd128_hl3_cosTrue_mixFalse_Exp_0  
+mse:31243.5059, mae:30.0221
+mape:448.8632, smape:1.1837
+Total Parameters: 124676632
+FLOPs: 639631360.0
+Total Training Time: 88.4680s
+
+
+zero_shot_forecast_DYG_transfer_forecast_12_TimesNet_DYG_sl48_ll0_tl12_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:41718.4062, mae:39.4883
+mape:216.3093, smape:1.3928
+Total Parameters: 296512
+FLOPs: 13512278016.0
+Total Training Time: 45.1441s
+
+
+zero_shot_forecast_DYG_transfer_forecast_24_TimesNet_DYG_sl48_ll0_tl24_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:26568.1641, mae:25.1591
+mape:484.2033, smape:1.5290
+Total Parameters: 297100
+FLOPs: 16739074048.0
+Total Training Time: 20.3199s
+
+
+zero_shot_forecast_DYG_transfer_forecast_12_PatchTST_DYG_sl48_ll0_tl12_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:32321.6602, mae:31.0585
+mape:167.7810, smape:1.1379
+Total Parameters: 2653196
+FLOPs: 16181624832.0
+Total Training Time: 44.6921s
+
+
+zero_shot_forecast_DYG_transfer_forecast_24_PatchTST_DYG_sl48_ll0_tl24_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:25419.6641, mae:24.8284
+mape:324.7002, smape:1.2848
+Total Parameters: 2671640
+FLOPs: 16200499200.0
+Total Training Time: 41.8171s
+
+
+zero_shot_forecast_DYG_transfer_forecast_12_TiDE_DYG_sl48_ll0_tl12_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:33099.3984, mae:30.5236
+mape:169.5994, smape:1.4202
+Total Parameters: 9378
+FLOPs: 14606336.0
+Total Training Time: 26.1236s
+
+
+zero_shot_forecast_DYG_transfer_forecast_24_TiDE_DYG_sl48_ll0_tl24_lr0.0001_bt256_wd0_hd256_hl2_cosFalse_mixFalse_Exp_0  
+mse:24525.5957, mae:22.9771
+mape:346.0151, smape:1.4935
+Total Parameters: 12462
+FLOPs: 19841024.0
+Total Training Time: 129.8294s
+
+

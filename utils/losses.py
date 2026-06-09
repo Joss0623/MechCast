@@ -92,4 +92,4 @@ class zero_shot_smape_loss(nn.Module):
     def __init__(self):
         super(zero_shot_smape_loss, self).__init__()
     def forward(self, pred, true):
-        return t.mean(200 * t.abs(pred - true) / (t.abs(pred) + t.abs(true) + 1e-8))
+        return t.mean(2 * t.abs(pred - true) / (t.abs(pred) + t.abs(true) + 1e-8))

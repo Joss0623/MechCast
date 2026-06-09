@@ -14,6 +14,39 @@ import torch.distributed as dist
 
 warnings.filterwarnings('ignore')
 
+class TemporalDecayHuberLoss(nn.Module):
+    def __init__(self, delta=1.0):
+        super(TemporalDecayHuberLoss, self).__init__()
+        # 基础 Huber Loss, reduction='none' 保留时空矩阵的原始形状 [B, L, D]
+        self.huber = nn.HuberLoss(reduction='none', delta=delta)
+
+    def forward(self, y_pred, y_true):
+        # y_pred, y_true 形状通常为 [Batch, Seq_Len/Pred_Len, Channels]
+        # 获取当前的时间步长度 T (比如 96, 192)
+        T = y_pred.size(1)
+        
+        # 1. 动态生成 CARD 衰减权重: 1 / sqrt(i + 1)
+        # 注意：在 GPU 上直接生成，提升速度
+        steps = torch.arange(1, T + 1, dtype=torch.float32, device=y_pred.device)
+        decay_weights = 1.0 / torch.sqrt(steps)
+        
+        # 2. 权重归一化（极其重要！）
+        # 如果不归一化，整体 Loss 的绝对值会变小，导致模型收敛极慢。
+        # 归一化保证了加权后的 Loss 期望值与普通 Huber Loss 在同一量级。
+        decay_weights = decay_weights / decay_weights.mean()
+        
+        # 3. 维度对齐，用于广播机制 (Broadcasting)
+        # 将 [T] 变形为 [1, T, 1] 以匹配 [Batch, Time, Channels]
+        decay_weights = decay_weights.unsqueeze(0).unsqueeze(-1)
+        
+        # 4. 计算基础 Huber 误差
+        base_loss = self.huber(y_pred, y_true)
+        
+        # 5. 时序加权
+        weighted_loss = base_loss * decay_weights
+        
+        # 返回全局平均值供反向传播
+        return weighted_loss.mean()
 
 class Exp_Long_Term_Forecast(Exp_Basic):
     def __init__(self, args):
@@ -101,6 +134,13 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         return total_loss
 
     def train(self, setting):
+        self.total_train_start = time.time()
+        self.total_params = sum(p.numel() for p in self.model.parameters())
+        is_main_process = (not self.args.use_multi_gpu) or (self.args.use_multi_gpu and self.args.local_rank == 0)
+        
+        if is_main_process:
+            print(f"\n[Model Stats] Total Parameters: {self.total_params}")
+        
         train_data, train_loader = self._get_data(flag='train')
         vali_data, vali_loader = self._get_data(flag='val')
         test_data, test_loader = self._get_data(flag='test')
@@ -117,7 +157,13 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         
         model_optim = self._select_optimizer()
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(model_optim, T_max=self.args.tmax, eta_min=1e-8)
-        criterion = self._select_criterion()
+        gmm_priors_path = './checkpoints/gmm_indpensim_priors.npy'
+        if not os.path.exists(gmm_priors_path):
+             raise FileNotFoundError(f"未找到 GMM 预拟合文件：{gmm_priors_path}。请先运行离线拟合脚本！")
+        from utils.gmm_tools import GMMWeightedHuberLoss
+        #criterion = GMMWeightedHuberLoss(gmm_priors_path, total_epochs=self.args.train_epochs)
+        #criterion = TemporalDecayHuberLoss(delta=1.0)
+        criterion = torch.nn.HuberLoss(delta=1.0)
         if self.args.use_amp:
             scaler = torch.cuda.amp.GradScaler()
 
@@ -136,21 +182,54 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 batch_y = batch_y.float().to(self.device)
                 batch_x_mark = batch_x_mark.float().to(self.device)
                 batch_y_mark = batch_y_mark.float().to(self.device)
+                
+                if i == 0 and epoch == 0:
+                    try:
+                        from thop import profile
+                        if is_main_process:
+                            print("\n[Model Stats] Calculating FLOPs with a dummy CPU sandbox...")
+                        
+                        dummy_model = self.model_dict[self.args.model].Model(self.args).float().cpu()
+                        dummy_model.eval()
 
+                        dummy_batch_x = torch.zeros_like(batch_x).cpu()
+                        dummy_batch_x_mark = torch.zeros_like(batch_x_mark).cpu()
+                        dummy_batch_y_mark = torch.zeros_like(batch_y_mark).cpu()
+
+                        flops, macs = profile(dummy_model, inputs=(dummy_batch_x, dummy_batch_x_mark, None, dummy_batch_y_mark), verbose=False)
+                        
+                        self.flops = flops
+                        if is_main_process:
+                            print(f"[Model Stats] FLOPs: {flops}, MACs: {macs}\n")
+                
+                        del dummy_model, dummy_batch_x, dummy_batch_x_mark, dummy_batch_y_mark
+                        
+                    except ImportError:
+                        self.flops = "thop_not_installed"
+                        if is_main_process:
+                            print("[Warning] thop is not installed. Please `pip install thop` to calculate FLOPs.")
+                    except Exception as e:
+                        self.flops = "calculation_failed"
+                        if is_main_process:
+                            print(f"[Warning] FLOPs calculation failed: {e}")
+                
                 if self.args.use_amp:
                     with torch.cuda.amp.autocast():
                         outputs = self.model(batch_x, batch_x_mark, None, batch_y_mark)
                         loss = criterion(outputs, batch_y)                        
+                        #loss, w_mean, alpha = criterion(outputs, batch_y, epoch) 
                         loss_val += loss.item()
                         count += 1
                 else:
                     outputs = self.model(batch_x, batch_x_mark, None, batch_y_mark)
                     loss = criterion(outputs, batch_y)
+                    #loss, w_mean, alpha = criterion(outputs, batch_y, epoch)
                     loss_val += loss.item()
                     count += 1
                 
                 if (i + 1) % 100 == 0:
                     if (self.args.use_multi_gpu and self.args.local_rank == 0) or not self.args.use_multi_gpu:
+                        #print("\titers: {0}, epoch: {1} | loss: {2:.7f} | Alpha: {3:.4f} | W_mean: {4:.4f}".format(i + 1, epoch + 1, loss.item(), alpha, w_mean.item()))
                         print("\titers: {0}, epoch: {1} | loss: {2:.7f}".format(i + 1, epoch + 1, loss.item()))
                         speed = (time.time() - time_now) / iter_count
                         left_time = speed * ((self.args.train_epochs - epoch) * train_steps - i)
@@ -172,9 +251,9 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 dist.all_reduce(loss_val, op=dist.ReduceOp.SUM)
                 dist.all_reduce(count, op=dist.ReduceOp.SUM)      
             train_loss = loss_val.item() / count.item()
-
-            vali_loss = self.vali(vali_data, vali_loader, criterion)
-            test_loss = self.vali(test_data, test_loader, criterion, is_test=True)
+            vail_criterion = self._select_criterion()
+            vali_loss = self.vali(vali_data, vali_loader, vail_criterion)
+            test_loss = self.vali(test_data, test_loader, vail_criterion, is_test=True)
             if (self.args.use_multi_gpu and self.args.local_rank == 0) or not self.args.use_multi_gpu:
                 print("Epoch: {}, Steps: {} | Train Loss: {:.7f} Vali Loss: {:.7f} Test Loss: {:.7f}".format(
                     epoch + 1, train_steps, train_loss, vali_loss, test_loss))
@@ -198,6 +277,11 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             self.model.load_state_dict(torch.load(best_model_path), strict=False)
         else:
             self.model.load_state_dict(torch.load(best_model_path), strict=False)
+            
+        self.total_train_time = time.time() - self.total_train_start
+        if is_main_process:
+            print(f"\n[Model Stats] Total Training Time: {self.total_train_time:.4f} seconds")
+            
         return self.model
 
     def test(self, setting, test=0):
@@ -277,6 +361,8 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     if not os.path.exists(dir_path):
                         os.makedirs(dir_path)
                     visual(gt, pd, os.path.join(dir_path, f'{i}.png'))
+                    np.savetxt(os.path.join(folder_path, str(i) + '.txt'), pd)
+                    np.savetxt(os.path.join(folder_path, str(i) + 'true.txt'), gt)
         
         preds = torch.cat(preds, dim=0).numpy()
         trues = torch.cat(trues, dim=0).numpy()
@@ -285,8 +371,20 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         print('mse:{}, mae:{}'.format(mse, mae))
         f = open("result_long_term_forecast.txt", 'a')
         f.write(setting + "  \n")
-        f.write('mse:{}, mae:{}'.format(mse, mae))
-        f.write('\n')
-        f.write('\n')
+        f.write('mse:{}, mae:{}\n'.format(mse, mae))
+        t_params = getattr(self, "total_params", "N/A")
+        t_flops = getattr(self, "flops", "N/A")
+        t_time = getattr(self, "total_train_time", "N/A")
+        if isinstance(t_time, float):
+            t_time = f"{t_time:.4f}s"
+        f.write(f'Total Parameters: {t_params}\n')
+        f.write(f'FLOPs: {t_flops}\n')
+        f.write(f'Total Training Time: {t_time}\n')
+        f.write('\n\n')  # 多加一个换行，让不同实验的日志区分更明显
         f.close()
+        
+        np.save(folder_path + 'metrics.npy', np.array([mae, mse, rmse, mape, mspe]))
+        np.save(folder_path + 'pred.npy', preds)
+        np.save(folder_path + 'true.npy', trues)
+        
         return

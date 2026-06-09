@@ -4,81 +4,11 @@ import numpy as np
 import pandas as pd
 import torch
 from torch.utils.data import Dataset
-from data_provider.m4 import M4Dataset, M4Meta
 from sklearn.preprocessing import StandardScaler
 from utils.tools import convert_tsf_to_dataframe
 import warnings
 
 warnings.filterwarnings('ignore')
-
-
-class Dataset_ETT_hour(Dataset):
-    def __init__(self, root_path, flag='train', size=None, data_path='ETTh1.csv',
-                 scale=True, seasonal_patterns=None, drop_short=False):
-        self.seq_len = size[0]
-        self.label_len = size[1]
-        self.pred_len = size[2]
-        self.token_len = self.seq_len - self.label_len
-        self.token_num = self.seq_len // self.token_len
-        self.flag = flag
-        # init
-        assert flag in ['train', 'test', 'val']
-        type_map = {'train': 0, 'val': 1, 'test': 2}
-        self.set_type = type_map[flag]
-
-        self.scale = scale
-
-        self.root_path = root_path
-        self.data_path = data_path
-        self.__read_data__()
-        self.enc_in = self.data_x.shape[-1]
-        self.tot_len = len(self.data_x) - self.seq_len - self.pred_len + 1
-
-    def __read_data__(self):
-        self.scaler = StandardScaler()
-        df_raw = pd.read_csv(os.path.join(self.root_path,
-                                          self.data_path))
-
-        border1s = [0, 12 * 30 * 24 - self.seq_len, 12 * 30 * 24 + 4 * 30 * 24 - self.seq_len]
-        border2s = [12 * 30 * 24, 12 * 30 * 24 + 4 * 30 * 24, 12 * 30 * 24 + 8 * 30 * 24]
-        border1 = border1s[self.set_type]
-        border2 = border2s[self.set_type]
-
-        cols_data = df_raw.columns[1:]
-        df_data = df_raw[cols_data]
-
-        if self.scale:
-            train_data = df_data[border1s[0]:border2s[0]]
-            self.scaler.fit(train_data.values)
-            data = self.scaler.transform(df_data.values)
-        else:
-            data = df_data.values
-
-        data_name = self.data_path.split('.')[0]
-        self.data_stamp = torch.load(os.path.join(self.root_path, f'{data_name}.pt'))
-        self.data_stamp = self.data_stamp[border1:border2]
-        self.data_x = data[border1:border2]
-        self.data_y = data[border1:border2]
-
-    def __getitem__(self, index):
-        feat_id = index // self.tot_len
-        s_begin = index % self.tot_len
-        
-        s_end = s_begin + self.seq_len
-        r_begin = s_end - self.label_len
-        r_end = r_begin + self.label_len + self.pred_len
-        seq_x = self.data_x[s_begin:s_end, feat_id:feat_id+1]
-        seq_y = self.data_y[r_begin:r_end, feat_id:feat_id+1]
-        seq_x_mark = self.data_stamp[s_begin:s_end:self.token_len]
-        seq_y_mark = self.data_stamp[s_end:r_end:self.token_len]
-
-        return seq_x, seq_y, seq_x_mark, seq_y_mark
-
-    def __len__(self):
-        return (len(self.data_x) - self.seq_len - self.pred_len + 1) * self.enc_in
-
-    def inverse_transform(self, data):
-        return self.scaler.inverse_transform(data)
 
 class Dataset_Custom(Dataset):
     def __init__(self, root_path, flag='train', size=None, data_path='ETTh1.csv',
@@ -150,6 +80,233 @@ class Dataset_Custom(Dataset):
     def inverse_transform(self, data):
         return self.scaler.inverse_transform(data)
 
+class Dataset_IndPensim(Dataset):
+    def __init__(self, root_path, flag='train', size=None, data_path='IndPensim.csv',
+                 scale=True, seasonal_patterns=None, drop_short=False):
+        # size [seq_len, label_len, pred_len]
+        self.seq_len = size[0]
+        self.label_len = size[1]
+        self.pred_len = size[2]
+
+        self.token_len = self.seq_len - self.label_len
+        
+        self.flag = flag
+        assert flag in ['train', 'test', 'val']
+        type_map = {'train': 0, 'val': 1, 'test': 2}
+        self.set_type = type_map[flag]
+
+        self.scale = scale
+        self.root_path = root_path
+        self.data_path = data_path
+        
+        self.__read_data__()
+        
+      
+        self.enc_in = self.data_list[0].shape[-1]
+
+        self.tot_samples_per_feat = len(self.valid_indices)
+
+    def __read_data__(self):
+        self.scaler = StandardScaler()
+        df_raw = pd.read_csv(os.path.join(self.root_path, self.data_path))
+        
+   
+        data_name = self.data_path.split('.')[0]
+        full_stamp_vecs = torch.load(os.path.join(self.root_path, f'{data_name}.pt'))
+        
+        
+        df_raw['hh_diff'] = df_raw['hh'].diff()
+        reset_indices = df_raw[df_raw['hh_diff'] < 0].index.tolist()
+        batch_starts = [0] + reset_indices
+        batch_ends = reset_indices + [len(df_raw)]
+     
+        num_batches = len(batch_starts)
+        num_train = 14
+        num_test = 4
+        num_vali = num_batches - num_train - num_test
+        border_batches = [0, num_train, num_train + num_vali, num_batches]
+        
+  
+        if self.scale:
+            train_df_list = []
+            for i in range(border_batches[0], border_batches[1]):
+                train_df_list.append(df_raw.iloc[batch_starts[i]:batch_ends[i]])
+            train_combined = pd.concat(train_df_list).drop(columns=['hh', 'hh_diff'])
+            self.scaler.fit(train_combined.values)
+        
+       
+        self.data_list = []      
+        self.stamp_list = []     
+        self.valid_indices = []  
+        
+        window_size = self.seq_len + self.pred_len
+        
+
+        for b_idx in range(border_batches[self.set_type], border_batches[self.set_type+1]):
+            s, e = batch_starts[b_idx], batch_ends[b_idx]
+            
+           
+            batch_data = df_raw.iloc[s:e].drop(columns=['hh', 'hh_diff']).values
+            if self.scale:
+                batch_data = self.scaler.transform(batch_data)
+            
+            self.data_list.append(batch_data)
+            self.stamp_list.append(full_stamp_vecs[s:e]) 
+            
+            
+            if len(batch_data) >= window_size:
+                current_batch_pos = len(self.data_list) - 1
+                for start_pos in range(len(batch_data) - window_size + 1):
+                    self.valid_indices.append((current_batch_pos, start_pos))
+
+    def __getitem__(self, index):
+    
+        feat_id = index // self.tot_samples_per_feat
+        sample_idx = index % self.tot_samples_per_feat
+        
+        
+        list_batch_idx, s_begin = self.valid_indices[sample_idx]
+        
+
+        s_end = s_begin + self.seq_len
+        r_begin = s_end - self.label_len
+        r_end = r_begin + self.label_len + self.pred_len
+        
+    
+        seq_x = self.data_list[list_batch_idx][s_begin:s_end, feat_id:feat_id+1]
+        seq_y = self.data_list[list_batch_idx][r_begin:r_end, feat_id:feat_id+1]
+        
+       
+        seq_x_mark = self.stamp_list[list_batch_idx][s_begin:s_end:self.token_len]
+        seq_y_mark = self.stamp_list[list_batch_idx][s_end:r_end:self.token_len]
+        
+        return torch.tensor(seq_x).float(), torch.tensor(seq_y).float(), seq_x_mark, seq_y_mark
+
+    def __len__(self):
+ 
+        return self.tot_samples_per_feat * self.enc_in
+
+    def inverse_transform(self, data):
+        return self.scaler.inverse_transform(data)
+
+class Dataset_DYG(Dataset):
+    def __init__(self, root_path, flag='train', size=None, data_path='DYG_source1.csv',
+                 scale=True, seasonal_patterns=None, drop_short=False):
+        # size [seq_len, label_len, pred_len]
+        self.seq_len = size[0]
+        self.label_len = size[1]
+        self.pred_len = size[2]
+
+        self.token_len = self.seq_len - self.label_len
+        
+        self.flag = flag
+        assert flag in ['train', 'test', 'val']
+        type_map = {'train': 0, 'val': 1, 'test': 2}
+        self.set_type = type_map[flag]
+
+        self.scale = scale
+        self.root_path = root_path
+        self.data_path = data_path
+        
+        self.__read_data__()
+        
+      
+        self.enc_in = self.data_list[0].shape[-1]
+        self.tot_samples_per_feat = len(self.valid_indices)
+
+    def __read_data__(self):
+        self.scaler = StandardScaler()
+        df_raw = pd.read_csv(os.path.join(self.root_path, self.data_path))
+        
+        data_name = self.data_path.split('.')[0]
+        pt_file_path = os.path.join(self.root_path, f'{data_name}.pt')
+        if os.path.exists(pt_file_path):
+            full_stamp_vecs = torch.load(pt_file_path)
+        else:
+            full_stamp_vecs = None 
+            
+        df_raw['tm'] = pd.to_datetime(df_raw['tm'])
+        diff_hours = df_raw['tm'].diff().dt.total_seconds() / 3600.0
+        
+        reset_indices = df_raw[diff_hours > 1.5].index.tolist()
+        raw_batch_starts = [0] + reset_indices
+        raw_batch_ends = reset_indices + [len(df_raw)]
+        
+        window_size = self.seq_len + self.pred_len
+        
+        batch_starts = []
+        batch_ends = []
+        for s, e in zip(raw_batch_starts, raw_batch_ends):
+            if (e - s) >= window_size:
+                batch_starts.append(s)
+                batch_ends.append(e)
+                
+        num_batches = len(batch_starts)
+        if num_batches == 0:
+            raise ValueError(f"致命错误：整个数据集中没有哪怕一罐的发酵时间大于你的窗口要求 ({window_size}小时)！请减小 seq_len 或 pred_len。")
+
+  
+        num_train = int(num_batches * 0.7)
+        num_test = int(num_batches * 0.2)
+       
+        if num_test == 0 and num_batches >= 2: num_test = 1
+        num_vali = num_batches - num_train - num_test
+        border_batches = [0, num_train, num_train + num_vali, num_batches]
+        
+        if self.scale:
+            train_df_list = []
+            for i in range(border_batches[0], border_batches[1]):
+                train_df_list.append(df_raw.iloc[batch_starts[i]:batch_ends[i]])
+            train_combined = pd.concat(train_df_list).drop(columns=['tm']) 
+            self.scaler.fit(train_combined.values)
+        
+        self.data_list = []      
+        self.stamp_list = []     
+        self.valid_indices = []  
+        
+        for b_idx in range(border_batches[self.set_type], border_batches[self.set_type+1]):
+            s, e = batch_starts[b_idx], batch_ends[b_idx]
+            
+            batch_data = df_raw.iloc[s:e].drop(columns=['tm']).values
+            if self.scale:
+                batch_data = self.scaler.transform(batch_data)
+            
+            self.data_list.append(batch_data)
+            
+            if full_stamp_vecs is not None:
+                self.stamp_list.append(full_stamp_vecs[s:e]) 
+            else:
+                self.stamp_list.append([None] * (e - s))
+            
+            current_batch_pos = len(self.data_list) - 1
+            for start_pos in range(len(batch_data) - window_size + 1):
+                self.valid_indices.append((current_batch_pos, start_pos))
+
+    def __getitem__(self, index):
+        sample_idx = index 
+        list_batch_idx, s_begin = self.valid_indices[sample_idx]
+        
+        s_end = s_begin + self.seq_len
+        r_begin = s_end - self.label_len
+        r_end = r_begin + self.label_len + self.pred_len
+        
+        seq_x = self.data_list[list_batch_idx][s_begin:s_end, :] 
+        seq_y = self.data_list[list_batch_idx][r_begin:r_end, :] 
+        
+        if self.stamp_list[list_batch_idx][0] is not None:
+            seq_x_mark = self.stamp_list[list_batch_idx][s_begin:s_end:self.token_len]
+            seq_y_mark = self.stamp_list[list_batch_idx][s_end:r_end:self.token_len]
+        else:
+            seq_x_mark = torch.zeros((self.seq_len // self.token_len, 1))
+            seq_y_mark = torch.zeros(((self.label_len + self.pred_len) // self.token_len, 1))
+        
+        return torch.tensor(seq_x).float(), torch.tensor(seq_y).float(), seq_x_mark, seq_y_mark
+
+    def __len__(self):
+        return len(self.valid_indices)
+
+    def inverse_transform(self, data):
+        return self.scaler.inverse_transform(data)
 
 class Dataset_Solar(Dataset):
     def __init__(self, root_path, flag='train', size=None, data_path='ETTh1.csv',
@@ -299,7 +456,6 @@ class Dataset_M4(Dataset):
             insample_mask[i, -len(ts):] = 1.0
         return insample, insample_mask
 
-
 class Dataset_TSF(Dataset):
     def __init__(self, root_path, flag='train', size=None, data_path=None,
                  scale=True, seasonal_patterns=None, drop_short=False):
@@ -418,13 +574,12 @@ class Dataset_Preprocess(Dataset):
         self.token_num = self.seq_len // self.token_len
         self.flag = flag
         self.data_set_type = data_path.split('.')[0]
-        # init
+        
         assert flag in ['train', 'test', 'val']
         type_map = {'train': 0, 'val': 1, 'test': 2}
         self.set_type = type_map[flag]
 
         self.scale = scale
-
         self.root_path = root_path
         self.data_path = data_path
         self.__read_data__()
@@ -432,23 +587,58 @@ class Dataset_Preprocess(Dataset):
 
     def __read_data__(self):
         df_raw = pd.read_csv(os.path.join(self.root_path, self.data_path))
-        df_stamp = df_raw[['date']]
-        df_stamp['date'] = pd.to_datetime(df_stamp.date).apply(str)
-        self.data_stamp = df_stamp['date'].values
+        
+        if self.data_set_type == 'IndPensim':
+            self.data_stamp = df_raw['hh'].values
+            
+        elif self.data_set_type in ['DYG_source1', 'DYG_target1']:
+            df_stamp = df_raw[['tm']].copy()
+            df_stamp['tm'] = pd.to_datetime(df_stamp.tm).apply(str)
+            self.data_stamp = df_stamp['tm'].values
+            
+        else:
+            df_stamp = df_raw[['date']]
+            df_stamp['date'] = pd.to_datetime(df_stamp.date).apply(str)
+            self.data_stamp = df_stamp['date'].values
+        
         self.data_stamp = [str(x) for x in self.data_stamp]
         
 
     def __getitem__(self, index):
         s_begin = index % self.tot_len
-        s_end = s_begin + self.token_len
-        start = datetime.datetime.strptime(self.data_stamp[s_begin], "%Y-%m-%d %H:%M:%S")
-        if self.data_set_type in ['traffic', 'electricity', 'ETTh1', 'ETTh2']:
-            end = (start + datetime.timedelta(hours=self.token_len-1)).strftime("%Y-%m-%d %H:%M:%S")
-        elif self.data_set_type == 'weather':
-            end = (start + datetime.timedelta(minutes=10*(self.token_len-1))).strftime("%Y-%m-%d %H:%M:%S")
-        elif self.data_set_type in ['ETTm1', 'ETTm2']:
-            end = (start + datetime.timedelta(minutes=15*(self.token_len-1))).strftime("%Y-%m-%d %H:%M:%S")
-        seq_x_mark = f"This is Time Series from {self.data_stamp[s_begin]} to {end}"
+    
+        s_end = (s_begin + self.token_len - 1) % self.tot_len
+        
+        if self.data_set_type == 'IndPensim':
+            curr_hh = float(self.data_stamp[s_begin])
+            batch_age = curr_hh - 24.0
+            if batch_age < 60: stage = "Initial Growth Phase"
+            elif batch_age < 150: stage = "Production Synthesis Phase"
+            else: stage = "Late Transition Phase"
+            
+            seq_x_mark = (
+                f"Penicillin bioprocess batch age: {batch_age:.1f} hours. "
+                f"Status: {stage}. Current segment reflects the dynamic evolution "
+                f"of metabolic variables within this fermentation cycle."
+            )
+        
+        elif self.data_set_type in ['DYG_source1', 'DYG_target1']:
+            start_time = self.data_stamp[s_begin]
+            end_time = self.data_stamp[s_end]
+            
+            domain_desc = "source" if self.data_set_type == 'DYG_source1' else "target"
+            
+            seq_x_mark = (
+                f"Industrial fermentation bioprocess ({domain_desc} domain) dynamics from {start_time} to {end_time}. "
+                f"This segment captures the multivariate metabolic perturbations "
+                f"and operational shifts (such as OUR, CER, RQ, and kLa) over this specific period."
+            )
+            
+        else:
+            start_time = self.data_stamp[s_begin]
+            end_time = self.data_stamp[s_end]
+            seq_x_mark = f"This is Time Series from {start_time} to {end_time}"
+        
         return seq_x_mark
 
     def __len__(self):

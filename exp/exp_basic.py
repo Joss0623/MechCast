@@ -1,4 +1,4 @@
-from models import AutoTimes_Llama, AutoTimes_Gpt2, AutoTimes_Opt_1b
+from models import AutoTimes_Llama, AutoTimes_Gpt2, AutoTimes_Opt_1b, KIBR_Gpt2, TimesNet, PatchTST, TiDE
 
 
 class Exp_Basic(object):
@@ -7,7 +7,11 @@ class Exp_Basic(object):
         self.model_dict = {
             'AutoTimes_Llama': AutoTimes_Llama,
             'AutoTimes_Gpt2': AutoTimes_Gpt2,
-            'AutoTimes_Opt_1b': AutoTimes_Opt_1b
+            'AutoTimes_Opt_1b': AutoTimes_Opt_1b,
+            'KIBR_Gpt2': KIBR_Gpt2,
+            'TimesNet': TimesNet,
+            'PatchTST': PatchTST,
+            'TiDE': TiDE
         }
         self.model = self._build_model()
 
