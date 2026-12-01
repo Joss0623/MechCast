@@ -4,7 +4,7 @@
 
 Information Fusion · Submitted, under review
 
-📦 **Public source archive.** This is the canonical archived release of this work. GreyFerm-LLM and VarBridge are earlier names; legacy repository links point here.
+**Canonical project repository.** This work is submitted to Information Fusion and remains under review. GreyFerm-LLM and VarBridge are earlier names; legacy repository links point here.
 
 [Project page](https://joss0623.github.io/projects/mechcast/) · [Research homepage](https://joss0623.github.io/)
 
