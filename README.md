@@ -1,9 +1,9 @@
-# This work is maintained as VarBridge
+# Archived predecessor of MechCast
 
-GreyFerm-LLM was an earlier stage of VarBridge and is no longer listed as an independent paper project.
+GreyFerm-LLM and VarBridge are earlier stages/names of **MechCast: LLM-Elicited Mechanistic Semantic Fusion for Multivariate Bioprocess Forecasting**. They are consolidated into one paper project.
 
-- [VarBridge repository](https://github.com/Joss0623/VarBridge)
-- [VarBridge project page](https://joss0623.github.io/projects/varbridge/)
+- [Canonical public source archive: MechCast](https://github.com/Joss0623/MechCast)
+- [MechCast paper and project page](https://joss0623.github.io/projects/mechcast/)
 - [Research homepage](https://joss0623.github.io/)
 
-This repository is archived to avoid duplicate project listings.
+This predecessor repository remains archived to preserve its history. Use MechCast for the current manuscript, model figure and implementation snapshot.
