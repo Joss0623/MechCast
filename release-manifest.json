@@ -193,5 +193,15 @@
     "code/exp/exp_zero_shot_forecasting.py": "c16a65166d2f53d7d269c72975161000c67bbe2134ff6a6763d97a45e67a423e",
     "code/exp/exp_basic.py": "2f4e0c7733ffe5d0850164d60e35986bafb8a3917908e725cf9142ea3209392b"
   },
-  "python_syntax_failures": []
+  "python_syntax_failures": [],
+  "canonical_repository": "https://github.com/Joss0623/MechCast",
+  "paper_title": "MechCast: LLM-Elicited Mechanistic Semantic Fusion for Multivariate Bioprocess Forecasting",
+  "release_updated": "2026-12-01",
+  "public_archive": true,
+  "predecessor_names": [
+    "GreyFerm-LLM",
+    "VarBridge"
+  ],
+  "paper_sha256": "dd9650819d79aae5e2acee3a44362755edb0261197d06488196f15096a787b38",
+  "figure_sha256": "f7572f673b38f3b5002f73f352412fbdbf0b160db23550d44fb0745352c630cb"
 }

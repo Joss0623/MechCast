@@ -1,23 +1,26 @@
-# VarBridge
+# MechCast
 
-**VarBridge: Bridging Process Dynamics and Variable-Specific Mechanistic Semantics for Bioprocess Forecasting**
+**MechCast: LLM-Elicited Mechanistic Semantic Fusion for Multivariate Bioprocess Forecasting**
 
-Information Fusion · Under review
+Information Fusion · Submitted, under review
 
-[Project page](https://joss0623.github.io/projects/varbridge/) · [Research homepage](https://joss0623.github.io/)
+📦 **Public source archive.** This is the canonical archived release of this work. GreyFerm-LLM and VarBridge are earlier names; legacy repository links point here.
+
+[Project page](https://joss0623.github.io/projects/mechcast/) · [Research homepage](https://joss0623.github.io/)
 
 [Paper](paper/manuscript.pdf)
 
 ## Overview
 
-Bind each process variable to its mechanistic description and combine this semantics with historical state, variable identity, and forecast step through hierarchical expert fusion.
+MechCast prepares LLM-elicited variable-specific mechanistic descriptions offline and caches their frozen text representations. During forecasting, evolving numerical states, target semantics and forecast-step information condition expert predictions and their fusion.
 
 ![Method overview](assets/method.png)
 
 ## Research focus
 
-- Variable-specific semantics
-- Hierarchical fusion
+- LLM-elicited mechanistic semantics
+- Variable-specific knowledge
+- Conditional expert fusion
 - Bioprocess forecasting
 
 ## Implementation
