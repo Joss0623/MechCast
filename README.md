@@ -2,13 +2,13 @@
 
 **MechCast: LLM-Elicited Mechanistic Semantic Fusion for Multivariate Bioprocess Forecasting**
 
-Information Fusion · Submitted, under review
+**In progress · Target: [KDD AI for Sciences Track](https://kdd2027.kdd.org/ai4sciences-track-call-for-papers/). Not yet submitted.**
 
-**Canonical project repository.** This work is submitted to Information Fusion and remains under review. GreyFerm-LLM and VarBridge are earlier names; legacy repository links point here.
+**Canonical project repository.** This work is in preparation for the KDD AI for Sciences Track and has not been submitted. GreyFerm-LLM and VarBridge are earlier names; legacy repository links point here.
 
 [Project page](https://joss0623.github.io/projects/mechcast/) · [Research homepage](https://joss0623.github.io/)
 
-[Paper](paper/manuscript.pdf)
+[Working manuscript](paper/manuscript.pdf)
 
 ## Overview
 

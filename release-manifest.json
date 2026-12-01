@@ -204,5 +204,7 @@
   ],
   "paper_sha256": "dd9650819d79aae5e2acee3a44362755edb0261197d06488196f15096a787b38",
   "figure_sha256": "f7572f673b38f3b5002f73f352412fbdbf0b160db23550d44fb0745352c630cb",
-  "submission_status": "Submitted to Information Fusion; under review"
+  "submission_status": "Not submitted; preparing for KDD AI for Sciences Track",
+  "research_status": "In progress",
+  "target_venue": "KDD AI for Sciences Track"
 }
