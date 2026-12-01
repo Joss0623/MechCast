@@ -60,3 +60,5 @@ The implementation builds on existing forecasting research libraries. Original l
 The former `Joss0623/AutoTimes` research fork is preserved in the [legacy/autotimes branch](https://github.com/Joss0623/MechCast/tree/legacy/autotimes), including its original upstream history and personal bioprocess adaptations. It is an earlier development snapshot, while `main` contains the current MechCast release. The merge preserves the legacy history without replacing the current model implementation.
 
 The upstream AutoTimes implementation and license remain credited in the preserved branch: [thuml/AutoTimes](https://github.com/thuml/AutoTimes).
+
+The former `Joss0623/GreyFerm-LLM` predecessor and its full Git history are preserved in the [legacy/greyferm-llm branch](https://github.com/Joss0623/MechCast/tree/legacy/greyferm-llm). MechCast is the single maintained project for this work.
